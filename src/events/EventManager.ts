@@ -1,8 +1,9 @@
-import { isBefore, getDay, nextDay, setHours, setMinutes, isAfter, addHours, addMinutes, setSeconds } from 'date-fns';
+import { isBefore, isAfter, addMinutes } from 'date-fns';
 import { GuildScheduledEvent, GuildScheduledEventEntityType, GuildScheduledEventManager, GuildScheduledEventPrivacyLevel, GuildScheduledEventStatus, GuildTextChannelResolvable, GuildVoiceChannelResolvable, RoleResolvable, Snowflake } from 'discord.js';
 import { EventService } from 'src/database/EventService';
 import { Days, Event, IEventData, IEventDataComplete, RecurringType } from './Event';
 import logger from 'src/Logger';
+import { nextWeeklyStart } from './wallClock';
 
 export interface EventCreateOptions {
     name: string;
@@ -178,17 +179,8 @@ export class EventManager {
             case RecurringType.NONE:
                 return event.startDate;
             case RecurringType.WEEKLY: {
-                // today or event start date, which ever is later
-                const dateToStartSearch = [now, event.startDate].sort((a, b) => b.getTime() - a.getTime())[0];
-                logger.debug('dateToStartSearch:', dateToStartSearch, now, event.startDate);
-                // get the soonest day out of the recurring days
-                const eventDays = this.extractDays(event.recurringDays)
-                    .map(day => (getDay(dateToStartSearch) === dayToNum[day] && isAfter(dateToStartSearch, now)) ? dateToStartSearch : nextDay(dateToStartSearch, dayToNum[day]))
-                    .sort((a, b) => a.getTime() - b.getTime());
-                logger.debug('eventDays:', eventDays);
-                const nextEventDay = eventDays[0];
-                logger.debug('nextEventDay:', nextEventDay);
-                return setSeconds(setMinutes(setHours(nextEventDay, event.startDate.getHours()), event.startDate.getMinutes()), 0);
+                const weekdays = this.extractDays(event.recurringDays).map(day => dayToNum[day]);
+                return nextWeeklyStart(event.startDate, weekdays, now);
             }
             default:
                 return event.startDate;

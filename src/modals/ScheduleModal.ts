@@ -1,7 +1,7 @@
 import { ActionRowBuilder, ModalBuilder, ModalSubmitInteraction, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { Event, IEventData } from '../events/Event';
 import { DiscordModal as BaseModal } from './DiscordModal';
-import { format } from 'date-fns';
+import { formatEventDate, formatEventTime, parseEventStart } from '../events/wallClock';
 
 export class ScheduleModal extends BaseModal {
     public get modal(): ModalBuilder {
@@ -20,7 +20,7 @@ export class ScheduleModal extends BaseModal {
             .setMaxLength(8)
             .setRequired(true);
         if (partialEvent.startDate)
-            startDate.setValue(format(partialEvent.startDate, 'MM/dd/yy'));
+            startDate.setValue(formatEventDate(partialEvent.startDate));
 
         const startTime = new TextInputBuilder()
             .setCustomId('startTime')
@@ -31,7 +31,7 @@ export class ScheduleModal extends BaseModal {
             .setMaxLength(5)
             .setRequired(true);
         if (partialEvent.startDate)
-            startTime.setValue(format(partialEvent.startDate, 'HH:mm'));
+            startTime.setValue(formatEventTime(partialEvent.startDate));
 
         const duration = new TextInputBuilder()
             .setCustomId('duration')
@@ -60,7 +60,7 @@ export class ScheduleModal extends BaseModal {
     public static processData(partialEvent: IEventData, mobileSubmitInteraction: ModalSubmitInteraction) {
         const startDate = mobileSubmitInteraction.fields.getTextInputValue('startDate');
         const startTime = mobileSubmitInteraction.fields.getTextInputValue('startTime');
-        partialEvent.startDate = new Date(Date.parse(`${startDate} ${startTime}`));
+        partialEvent.startDate = parseEventStart(startDate, startTime);
         partialEvent.duration = Number.parseInt(mobileSubmitInteraction.fields.getTextInputValue('duration'));
     }
 }

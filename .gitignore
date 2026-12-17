@@ -5,3 +5,4 @@ local.config.json
 .data/
 *.log
 .firestore-creds.json
+.scratch/
